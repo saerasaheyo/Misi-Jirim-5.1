@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Misi Jirim 5.1 — Sains Tingkatan 1</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Fredoka', 'Inter', sans-serif;
+      --font-body: 'Inter', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      font-family: var(--font-body);
+      overflow-x: hidden;
+      background: #38bdf8;
+      color: #0f172a;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    #roblox-bg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app-layer {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .block-card {
+      background: rgba(255, 255, 255, 0.93);
+      backdrop-filter: blur(10px);
+      border: 3px solid #0f172a;
+      box-shadow: 0 6px 0 #0f172a;
+      border-radius: 18px;
+    }
+
+    .block-btn {
+      border: 3px solid #0f172a;
+      box-shadow: 0 5px 0 #0f172a;
+      border-radius: 14px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .block-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 #0f172a;
+    }
+
+    .block-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #0f172a;
+    }
+
+    .block-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .checkpoint-pill {
+      border: 3px solid #0f172a;
+      box-shadow: 0 4px 0 #0f172a;
+      border-radius: 16px;
+      transition: transform 0.15s ease;
+      cursor: pointer;
+    }
+
+    .checkpoint-pill.unlocked:hover {
+      transform: translateY(-3px);
+    }
+
+    .q-num-btn {
+      min-width: 40px;
+      height: 38px;
+      border: 2.5px solid #0f172a;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .q-num-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .float-slow {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(140%);
+      z-index: 60;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toast-banner.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    input[type="range"].block-slider {
+      accent-color: #0f172a;
+      height: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Latar belakang blok Roblox procedurally -->
+  <canvas id="roblox-bg" aria-hidden="true"></canvas>
+
+  <!-- Notifikasi mesej (tanpa alert/confirm) -->
+  <div id="toast" class="toast-banner block-card px-5 py-3 text-sm font-bold text-slate-900 bg-amber-300" role="status" aria-live="polite"></div>
+
+  <div class="app-layer">
+    <!-- HUD Atas -->
+    <header class="w-full px-3 sm:px-6 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-home" type="button" class="block-btn bg-white hover:bg-sky-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
+          <span>🏠</span>
+          <span>Muka Depan</span>
+        </button>
+        <span id="hud-player-badge" class="hidden block-card px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 bg-amber-200">
+          👤 Pemain
+        </span>
+        <span id="hud-map-badge" class="hidden block-card px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 bg-sky-200">
+          Portal Alam
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="block-card px-3.5 py-1.5 flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-900 bg-white">
+          <span>⏱️</span>
+          <span id="hud-timer" class="tabular-nums">00:00</span>
+        </div>
+        <button id="btn-audio" type="button" class="block-btn bg-amber-300 hover:bg-amber-200 px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1" aria-label="Togol Muzik">
+          <span id="audio-icon">🔊</span>
+          <span class="hidden sm:inline">Muzik</span>
+        </button>
+        <button id="btn-reset" type="button" class="block-btn bg-rose-300 hover:bg-rose-200 px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1">
+          <span>↺</span>
+          <span>Semula</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- SKRIN 1: MUKA DEPAN -->
+    <main id="screen-home" class="flex-1 flex flex-col justify-between px-3 sm:px-6 pb-5 pt-2 max-w-6xl w-full mx-auto">
+      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mt-1">
+        <div class="block-card px-5 py-4 max-w-xl bg-white/90">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-200 border-2 border-slate-900 text-xs font-extrabold text-slate-900 mb-2">
+            <span>SAINS TINGKATAN 1</span>
+            <span>•</span>
+            <span>JIRIM DALAM ALAM</span>
+          </div>
+          <h1 class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 leading-none">
+            Misi Jirim 5.1
+          </h1>
+          <p class="mt-2 text-xs sm:text-sm font-semibold text-slate-700">
+            30 Soalan Interaktif (5:3:2) • Lengkapkan 10/10 untuk membuka checkpoint seterusnya.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div class="block-card px-4 py-2.5 bg-white/95 flex flex-col justify-center min-w-[230px]">
+            <label for="player-name-input" class="text-[11px] font-extrabold uppercase tracking-wide text-slate-700">
+              Nama Murid / Pemain
+            </label>
+            <input
+              id="player-name-input"
+              type="text"
+              maxlength="40"
+              placeholder="Taip nama anda..."
+              class="mt-1 px-3 py-1.5 rounded-lg border-2 border-slate-900 bg-sky-50 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+            />
+          </div>
+
+          <button id="btn-start" type="button" class="block-btn float-slow bg-emerald-400 hover:bg-emerald-300 px-8 py-4 text-xl sm:text-2xl font-display font-bold text-slate-900 flex items-center justify-center gap-3">
+            <span>▶</span>
+            <span>MULA</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Laluan 3 Checkpoint Visual -->
+      <section aria-label="Laluan Checkpoint" class="mt-auto pt-6 pb-2">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 items-stretch">
+          <!-- Checkpoint 1: Portal Alam -->
+          <button type="button" data-map="0" class="checkpoint-card checkpoint-pill unlocked bg-amber-100/95 p-4 text-left flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-sky-300 border-2 border-slate-900">
+                Checkpoint 1: Portal Alam
+              </span>
+              <span id="status-map-0" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-300 border-2 border-slate-900">
+                TERBUKA
+              </span>
+            </div>
+            <div class="mt-3">
+              <div class="font-display text-xl font-bold text-slate-900">Portal Alam</div>
+              <div class="text-xs sm:text-sm font-medium text-slate-700 mt-0.5">
+                Jirim, Jisim &amp; Memenuhi Ruang
+              </div>
+            </div>
+            <div class="mt-3 flex items-center justify-between text-xs font-bold text-slate-800">
+              <span id="score-map-0">Skor: 0/10</span>
+              <span>10 Soalan →</span>
+            </div>
+          </button>
+
+          <!-- Checkpoint 2: Sifat Rahsia -->
+          <button type="button" data-map="1" class="checkpoint-card checkpoint-pill bg-slate-200/95 p-4 text-left flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-amber-200 border-2 border-slate-900">
+                Checkpoint 2: Sifat Rahsia
+              </span>
+              <span id="status-map-1" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-300 border-2 border-slate-900">
+                🔒 BERKUNCI
+              </span>
+            </div>
+            <div class="mt-3">
+              <div class="font-display text-xl font-bold text-slate-900">Sifat Rahsia</div>
+              <div class="text-xs sm:text-sm font-medium text-slate-700 mt-0.5">
+                Sifat Fizik &amp; Sifat Kimia
+              </div>
+            </div>
+            <div class="mt-3 flex items-center justify-between text-xs font-bold text-slate-800">
+              <span id="score-map-1">Perlu 10/10 di Portal Alam</span>
+              <span>10 Soalan →</span>
+            </div>
+          </button>
+
+          <!-- Checkpoint 3: Zon Misteri -->
+          <button type="button" data-map="2" class="checkpoint-card checkpoint-pill bg-slate-200/95 p-4 text-left flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-purple-200 border-2 border-slate-900">
+                Checkpoint 3: Zon Misteri
+              </span>
+              <span id="status-map-2" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-300 border-2 border-slate-900">
+                🔒 BERKUNCI
+              </span>
+            </div>
+            <div class="mt-3">
+              <div class="font-display text-xl font-bold text-slate-900">Zon Misteri</div>
+              <div class="text-xs sm:text-sm font-medium text-slate-700 mt-0.5">
+                Ketumpatan &amp; Aplikasi Bahan
+              </div>
+            </div>
+            <div class="mt-3 flex items-center justify-between text-xs font-bold text-slate-800">
+              <span id="score-map-2">Perlu 10/10 di Sifat Rahsia</span>
+              <span>10 Soalan →</span>
+            </div>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- SKRIN 2: PERMAINAN -->
+    <main id="screen-game" class="hidden flex-1 px-3 sm:px-6 py-2 sm:py-4 max-w-5xl w-full mx-auto flex flex-col gap-3">
+      <div class="block-card p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="game-checkpoint-label" class="text-xs sm:text-sm font-extrabold px-2.5 py-1 rounded-lg bg-amber-300 border-2 border-slate-900">
+            Checkpoint 1: Portal Alam
+          </span>
+          <span id="game-tier-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-sky-200 border-2 border-slate-900">
+            Aras R
+          </span>
+        </div>
+        <div id="q-nav-strip" class="flex flex-wrap items-center gap-1.5" role="navigation" aria-label="Pilih Soalan 1 hingga 10"></div>
+      </div>
+
+      <section class="block-card p-4 sm:p-6 flex-1 flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="q-number-title" class="font-display text-lg sm:text-xl font-bold text-slate-900">
+                Soalan 1 / 10
+              </span>
+              <span id="q-format-tag" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 border-2 border-slate-900">
+                Kad Pilihan
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="q-lock-badge" class="hidden text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-300 border-2 border-slate-900">
+                ✓ Terkunci (Betul)
+              </span>
+              <button type="button" id="btn-hint" class="block-btn bg-yellow-300 hover:bg-yellow-200 px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1">
+                <span>💡</span>
+                <span>Petunjuk</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="hint-box" class="hidden mb-3 p-3 rounded-xl bg-amber-100 border-2 border-slate-900 text-xs sm:text-sm font-semibold text-slate-900"></div>
+
+          <h2 id="q-prompt" class="text-base sm:text-lg font-bold text-slate-900 leading-snug mb-4"></h2>
+
+          <div id="q-interactive-area" class="space-y-3"></div>
+
+          <div id="q-feedback" class="hidden mt-4 p-3 rounded-xl border-2 border-slate-900 text-xs sm:text-sm font-semibold"></div>
+        </div>
+
+        <div class="pt-3 border-t-2 border-slate-200 flex items-center justify-between gap-3">
+          <button type="button" id="btn-prev" class="block-btn bg-white px-4 sm:px-5 py-2.5 text-sm font-bold text-slate-900">
+            ← Kembali
+          </button>
+          <div class="text-xs sm:text-sm font-bold text-slate-700" id="q-answered-count">
+            Dijawab: 0/10
+          </div>
+          <button type="button" id="btn-next" class="block-btn bg-sky-400 hover:bg-sky-300 px-4 sm:px-5 py-2.5 text-sm font-bold text-slate-900">
+            Seterusnya →
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- SKRIN 3: RINGKASAN AKHIR -->
+    <main id="screen-summary" class="hidden flex-1 px-3 sm:px-6 py-4 max-w-5xl w-full mx-auto flex flex-col gap-4">
+      <section class="block-card p-5 sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-200 pb-4">
+          <div>
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-300 border-2 border-slate-900">
+              MISI SELESAI
+            </span>
+            <h2 class="font-display text-2xl sm:text-4xl font-bold text-slate-900 mt-1">
+              Keputusan Akhir Misi Jirim 5.1
+            </h2>
+            <p id="final-player-name" class="text-sm font-bold text-slate-700 mt-1">
+              Pemain: Pemain
+            </p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="block-card bg-amber-300 px-4 py-2 text-center">
+              <div class="text-xs font-bold uppercase">Jumlah Markah</div>
+              <div id="final-score" class="font-display text-2xl sm:text-3xl font-bold">0/30</div>
+            </div>
+            <div class="block-card bg-sky-200 px-4 py-2 text-center">
+              <div class="text-xs font-bold uppercase">Jumlah Masa</div>
+              <div id="final-time" class="font-display text-2xl sm:text-3xl font-bold tabular-nums">00:00</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <h3 class="font-display text-lg font-bold text-slate-900 mb-2.5">Pecahan Markah Mengikut Aras (5 : 3 : 2)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-3.5 rounded-xl bg-emerald-100 border-2 border-slate-900">
+              <div class="text-xs font-extrabold text-emerald-900">ARAS RENDAH (5 SOALAN/MAP)</div>
+              <div id="tier-r-score" class="font-display text-2xl font-bold text-slate-900 mt-1">0 / 15</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-amber-100 border-2 border-slate-900">
+              <div class="text-xs font-extrabold text-amber-900">ARAS SEDERHANA (3 SOALAN/MAP)</div>
+              <div id="tier-s-score" class="font-display text-2xl font-bold text-slate-900 mt-1">0 / 9</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-purple-100 border-2 border-slate-900">
+              <div class="text-xs font-extrabold text-purple-900">ARAS TINGGI (2 SOALAN/MAP)</div>
+              <div id="tier-t-score" class="font-display text-2xl font-bold text-slate-900 mt-1">0 / 6</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <h3 class="font-display text-lg font-bold text-slate-900 mb-2.5">Semakan Akhir (30 Soalan)</h3>
+          <div id="final-review-list" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center justify-end gap-3">
+          <button type="button" id="btn-summary-home" class="block-btn bg-white px-5 py-2.5 text-sm font-bold text-slate-900">
+            Kembali ke Muka Depan
+          </button>
+          <button type="button" id="btn-summary-restart" class="block-btn bg-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-900">
+            Main Semula
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. LATAR BELAKANG BLOK ROBLOX PROCEDURAL
+       ========================================================================= */
+    (function initRobloxBackground() {
+      const canvas = document.getElementById('roblox-bg');
+      const ctx = canvas.getContext('2d');
+      let tick = 0;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawBlock(x, y, w, h, color, border = '#0f172a', lw = 2.5) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = border;
+        ctx.lineWidth = lw;
+        ctx.strokeRect(x, y, w, h);
+      }
+
+      function drawCloud(x, y, scale = 1) {
+        const s = 26 * scale;
+        drawBlock(x, y, s * 2.4, s * 0.9, '#ffffff');
+        drawBlock(x + s * 0.45, y - s * 0.65, s * 1.4, s * 0.85, '#ffffff');
+      }
+
+      function drawAvatar(x, y, shirtColor, pantsColor, scale = 1) {
+        const u = 12 * scale;
+        drawBlock(x, y + u * 2.2, u * 0.9, u * 1.4, pantsColor);
+        drawBlock(x + u * 1.05, y + u * 2.2, u * 0.9, u * 1.4, pantsColor);
+        drawBlock(x, y + u * 0.95, u * 1.95, u * 1.35, shirtColor);
+        drawBlock(x + u * 0.25, y - u * 0.35, u * 1.45, u * 1.35, '#fde047');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(x + u * 0.6, y + u * 0.05, u * 0.2, u * 0.28);
+        ctx.fillRect(x + u * 1.15, y + u * 0.05, u * 0.2, u * 0.28);
+        ctx.fillRect(x + u * 0.68, y + u * 0.58, u * 0.62, u * 0.14);
+      }
+
+      function render() {
+        tick += 0.015;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.66);
+        skyGrad.addColorStop(0, '#38bdf8');
+        skyGrad.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        const sunSize = Math.min(w, h) * 0.11;
+        drawBlock(w - sunSize - 32, 32, sunSize, sunSize, '#facc15', '#eab308', 3);
+
+        const cloudOffset = (tick * 18) % (w + 220);
+        drawCloud(cloudOffset - 140, h * 0.13, 1.05);
+        drawCloud(((cloudOffset + w * 0.45) % (w + 220)) - 140, h * 0.22, 0.85);
+
+        const groundY = h * 0.67;
+        drawBlock(0, groundY, w, h - groundY, '#4ade80', '#16a34a', 3);
+
+        const riverX = w * 0.42;
+        const riverW = Math.max(120, w * 0.18);
+        drawBlock(riverX, groundY - 24, riverW, h - groundY + 24, '#0ea5e9', '#0284c7', 2.5);
+
+        const fallOffset = Math.floor((tick * 12) % 22);
+        for (let y = groundY - 24; y < h; y += 22) {
+          drawBlock(riverX + 10, ((y + fallOffset) % (h - groundY + 24)) + groundY - 24, riverW * 0.28, 12, '#e0f2fe', '#7dd3fc', 1.5);
+        }
+
+        const bridgeY = groundY + 28;
+        for (let bx = riverX - 18; bx < riverX + riverW + 18; bx += 26) {
+          drawBlock(bx, bridgeY, 22, 14, '#b45309', '#451a03', 2);
+        }
+
+        const house1X = Math.max(24, w * 0.08);
+        const house1Y = groundY - 96;
+        drawBlock(house1X, house1Y, 118, 96, '#fb923c');
+        drawBlock(house1X - 10, house1Y - 26, 138, 30, '#ea580c');
+        drawBlock(house1X + 44, house1Y + 42, 30, 54, '#78350f');
+        drawBlock(house1X + 16, house1Y + 24, 24, 24, '#fef08a');
+
+        const house2X = Math.min(w - 150, w * 0.76);
+        const house2Y = groundY - 88;
+        drawBlock(house2X, house2Y, 112, 88, '#facc15');
+        drawBlock(house2X - 8, house2Y - 24, 128, 28, '#ca8a04');
+        drawBlock(house2X + 20, house2Y + 26, 26, 24, '#bae6fd');
+        drawBlock(house2X + 66, house2Y + 26, 26, 24, '#bae6fd');
+
+        drawAvatar(riverX - 56, bridgeY - 40, '#ef4444', '#1d4ed8', 0.95);
+        drawAvatar(riverX + riverW + 24, bridgeY - 40, '#22c55e', '#334155', 0.95);
+
+        requestAnimationFrame(render);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      render();
+    })();
+
+    /* =========================================================================
+       2. MUZIK LATAR WEB AUDIO API
+       ========================================================================= */
+    const bgAudio = (() => {
+      let ctx = null;
+      let isMuted = false;
+      let isPlaying = false;
+      let timer = null;
+      let step = 0;
+      const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 392.00];
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+      }
+
+      function playStep() {
+        if (!ctx || isMuted || !isPlaying) return;
+        try {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = notes[step % notes.length];
+          gain.gain.setValueAtTime(0.028, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + 0.32);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.34);
+          step++;
+        } catch (e) {}
+      }
+
+      function start() {
+        ensureCtx();
+        if (isPlaying) return;
+        isPlaying = true;
+        playStep();
+        timer = setInterval(playStep, 430);
+      }
+
+      function toggleMute() {
+        ensureCtx();
+        isMuted = !isMuted;
+        if (!isMuted && !isPlaying) start();
+        return isMuted;
+      }
+
+      return { start, toggleMute };
+    })();
+
+    /* =========================================================================
+       3. BANK SOALAN (3 MAP × 10 SOALAN = 30 SOALAN, NISBAH 5:3:2)
+       ========================================================================= */
+    const MAPS_DATA = [
+      {
+        id: 0,
+        name: 'Portal Alam',
+        checkpointLabel: 'Checkpoint 1: Portal Alam',
+        questions: [
+          {
+            id: 'M1-Q1', tier: 'R', format: 'Kad Pilihan',
+            prompt: 'Antara yang berikut, manakah yang dikelaskan sebagai jirim?',
+            options: ['Cahaya matahari', 'Udara dalam belon', 'Bunyi loceng', 'Haba api'],
+            answer: 1,
+            hint: 'Jirim mempunyai jisim dan memenuhi ruang.',
+            explain: 'Udara mempunyai jisim dan memenuhi ruang di dalam belon.'
+          },
+          {
+            id: 'M1-Q2', tier: 'R', format: 'Benar / Palsu',
+            prompt: 'Pernyataan: "Bayang-bayang ialah sejenis jirim kerana kelihatan di atas lantai."',
+            options: ['Benar', 'Palsu'],
+            answer: 1,
+            hint: 'Adakah bayang-bayang mempunyai jisim atau memenuhi ruang?',
+            explain: 'Palsu. Bayang-bayang ialah ketiadaan cahaya, bukan jirim.'
+          },
+          {
+            id: 'M1-Q3', tier: 'R', format: 'Chip Isi Tempat Kosong',
+            prompt: 'Lengkapkan definisi: Jirim ialah segala sesuatu yang mempunyai _____ dan memenuhi ruang.',
+            chips: ['jisim', 'warna', 'suhu', 'kelajuan'],
+            answer: 'jisim',
+            hint: 'Diukur menggunakan neraca elektronik atau neraca tuas.',
+            explain: 'Jirim mempunyai jisim dan memenuhi ruang.'
+          },
+          {
+            id: 'M1-Q4', tier: 'R', format: 'Radar Pilih 2 Item',
+            prompt: 'Pilih DUA item yang merupakan jirim.',
+            items: ['Batu kerikil', 'Tenaga elektrik', 'Air suling', 'Gelombang radio'],
+            answer: [0, 2],
+            hint: 'Cari bahan fizikal yang boleh ditimbang dan menempati ruang.',
+            explain: 'Batu kerikil dan air suling ialah jirim.'
+          },
+          {
+            id: 'M1-Q5', tier: 'R', format: 'Teka Silang Klue',
+            prompt: 'Klue: "Alat makmal untuk membandingkan jisim dua objek dengan seimbang."',
+            options: ['Silinder penyukat', 'Neraca tuas', 'Termometer', 'Bikar'],
+            answer: 1,
+            hint: 'Neraca ini membandingkan jisim objek piawai dan objek uji.',
+            explain: 'Neraca tuas digunakan untuk mengukur atau membandingkan jisim.'
+          },
+          {
+            id: 'M1-Q6', tier: 'S', format: 'Susun Turutan Eksperimen',
+            prompt: 'Susun langkah eksperimen membuktikan udara memenuhi ruang (dari awal ke akhir).',
+            steps: [
+              'Lekatkan plastisin di dasar bikar kosong.',
+              'Telangkupkan bikar dan benamkan ke dalam air.',
+              'Perhatikan aras air tidak memenuhi bahagian dalam bikar.'
+            ],
+            answer: [0, 1, 2],
+            hint: 'Sediakan bikar dahulu, kemudian benamkan, barulah perhatikan.',
+            explain: 'Urutan yang betul: sediakan bikar → benamkan → perhatikan.'
+          },
+          {
+            id: 'M1-Q7', tier: 'S', format: 'Julat Bacaan',
+            prompt: 'Laraskan pelaras kepada pertambahan jisim udara apabila belon kosong (2.4 g) ditiup menjadi 2.9 g.',
+            min: 0.0, max: 2.0, step: 0.1, unit: 'g',
+            answer: 0.5,
+            hint: 'Tolakkan 2.4 g daripada 2.9 g.',
+            explain: '2.9 g − 2.4 g = 0.5 g.'
+          },
+          {
+            id: 'M1-Q8', tier: 'S', format: 'Pasangan Eksperimen',
+            prompt: 'Padankan bukti eksperimen dengan sifat jirim yang diuji.',
+            pairs: [
+              { left: 'Belon mengelembung apabila ditiup', right: 'Memenuhi ruang' },
+              { left: 'Bola pingpong lebih ringan daripada bola besi sama saiz', right: 'Mempunyai jisim' }
+            ],
+            answer: { 0: 0, 1: 1 },
+            hint: 'Isipadu/ruang vs jisim.',
+            explain: 'Udara memenuhi ruang manakala jisim bergantung pada bahan.'
+          },
+          {
+            id: 'M1-Q9', tier: 'T', format: 'Diagnostik 2-Bahagian',
+            prompt: 'Bahagian A: Adakah vakum (ruang kosong tanpa udara) ialah jirim? Bahagian B: Mengapa?',
+            partAOptions: ['Ya, vakum ialah jirim', 'Bukan, vakum bukan jirim'],
+            partBOptions: ['Kerana tiada jisim dan tiada zarah jirim', 'Kerana vakum bergerak laju'],
+            answer: { a: 1, b: 0 },
+            hint: 'Vakum tidak mengandungi zarah atau jisim.',
+            explain: 'Vakum bukan jirim kerana tidak mempunyai jisim dan zarah.'
+          },
+          {
+            id: 'M1-Q10', tier: 'T', format: 'KBAT Senario Makmal',
+            prompt: 'Seorang murid menekan omboh picagari yang tertutup hujungnya. Omboh hanya dapat ditekan sedikit. Apakah kesimpulan terbaik?',
+            options: [
+              'Udara bukan jirim kerana boleh dimampatkan',
+              'Udara ialah jirim yang memenuhi ruang dan boleh dimampatkan',
+              'Picagari bocor dan kehilangan jisim',
+              'Air lebih mudah dimampatkan daripada udara'
+            ],
+            answer: 1,
+            hint: 'Gas/udara ialah jirim yang mempunyai ruang antara zarah.',
+            explain: 'Udara ialah jirim yang memenuhi ruang dan mempunyai kebolehmampatan.'
+          }
+        ]
+      },
+      {
+        id: 1,
+        name: 'Sifat Rahsia',
+        checkpointLabel: 'Checkpoint 2: Sifat Rahsia',
+        questions: [
+          {
+            id: 'M2-Q1', tier: 'R', format: 'Suis Klasifikasi',
+            prompt: 'Klasifikasikan "takat didih air (100 °C)".',
+            options: ['Sifat Fizik', 'Sifat Kimia'],
+            answer: 0,
+            hint: 'Perubahan keadaan fizikal tanpa membentuk bahan baharu.',
+            explain: 'Takat didih ialah sifat fizik.'
+          },
+          {
+            id: 'M2-Q2', tier: 'R', format: 'Kad Pilihan',
+            prompt: 'Manakah yang merupakan sifat kimia sesuatu bahan?',
+            options: ['Ketumpatan', 'Kekonduksian haba', 'Kebolehbakaran', 'Takat lebur'],
+            answer: 2,
+            hint: 'Melibatkan tindak balas membentuk bahan baharu apabila terbakar.',
+            explain: 'Kebolehbakaran ialah sifat kimia.'
+          },
+          {
+            id: 'M2-Q3', tier: 'R', format: 'Padanan 1-ke-1',
+            prompt: 'Padankan sifat dengan jenisnya.',
+            pairs: [
+              { left: 'Pengaratan besi', right: 'Sifat Kimia' },
+              { left: 'Kebolehan melarut', right: 'Sifat Fizik' }
+            ],
+            answer: { 0: 0, 1: 1 },
+            hint: 'Karat ialah bahan baharu; melarut ialah sifat fizik.',
+            explain: 'Pengaratan ialah sifat kimia; kebolehan melarut ialah sifat fizik.'
+          },
+          {
+            id: 'M2-Q4', tier: 'R', format: 'Chip Isi Tempat Kosong',
+            prompt: 'Suhu tetap apabila pepejal berubah menjadi cecair disebut takat _____.',
+            chips: ['lebur', 'beku', 'kondensasi', 'pemejalwapan'],
+            answer: 'lebur',
+            hint: 'Ais bertukar menjadi air pada 0 °C.',
+            explain: 'Takat lebur ialah suhu tetap pepejal bertukar menjadi cecair.'
+          },
+          {
+            id: 'M2-Q5', tier: 'R', format: 'Radar 2 Ciri',
+            prompt: 'Pilih DUA sifat fizik yang boleh diukur atau diperhatikan tanpa mengubah komposisi bahan.',
+            items: ['Ketumpatan', 'Kebolehbakaran', 'Takat lebur', 'Pengaratan'],
+            answer: [0, 2],
+            hint: 'Elakkan proses pengaratan dan pembakaran.',
+            explain: 'Ketumpatan dan takat lebur ialah sifat fizik.'
+          },
+          {
+            id: 'M2-Q6', tier: 'S', format: 'Tab Kategori Sifat',
+            prompt: 'Dalam tab "Sifat Kimia", manakah pernyataan yang paling tepat?',
+            options: [
+              'Sifat yang hanya dapat diperhatikan apabila bahan bertindak balas menjadi bahan baharu',
+              'Sifat yang diukur menggunakan pembaris dan jam randik sahaja',
+              'Sifat yang tidak bergantung pada jenis bahan'
+            ],
+            answer: 0,
+            hint: 'Fikirkan tentang pengaratan dan kebolehbakaran.',
+            explain: 'Sifat kimia melibatkan perubahan yang menghasilkan bahan baharu.'
+          },
+          {
+            id: 'M2-Q7', tier: 'S', format: 'Pernyataan Pengecualian',
+            prompt: 'Semua yang berikut ialah sifat fizik KECUALI:',
+            options: ['Kekonduksian haba', 'Ketumpatan', 'Pengaratan', 'Kebolehan melarut'],
+            answer: 2,
+            hint: 'Satu pilihan melibatkan pembentukan karat.',
+            explain: 'Pengaratan ialah sifat kimia, bukan sifat fizik.'
+          },
+          {
+            id: 'M2-Q8', tier: 'S', format: 'Situasi Harian',
+            prompt: 'Gula larut dengan cepat dalam air panas berbanding air sejuk. Ini menunjukkan sifat fizik _____.',
+            options: ['kebolehan melarut', 'kebolehbakaran', 'pengaratan', 'ketumpatan'],
+            answer: 0,
+            hint: 'Berkaitan dengan zat terlarut dalam pelarut.',
+            explain: 'Kebolehan melarut ialah sifat fizik.'
+          },
+          {
+            id: 'M2-Q9', tier: 'T', format: 'Diagnostik Sifat Bahan',
+            prompt: 'Paku besi dibiarkan lembap lalu berkarat. Bahagian A: Jenis sifat? Bahagian B: Bahan baharu yang terbentuk?',
+            partAOptions: ['Sifat Kimia', 'Sifat Fizik'],
+            partBOptions: ['Oksida besi (karat)', 'Air suling'],
+            answer: { a: 0, b: 0 },
+            hint: 'Besi bertindak balas dengan oksigen dan air.',
+            explain: 'Pengaratan ialah sifat kimia yang menghasilkan karat (oksida besi).'
+          },
+          {
+            id: 'M2-Q10', tier: 'T', format: 'KBAT Kesimpulan',
+            prompt: 'Mengapakah minyak masak terapung di atas air dalam gelas penyukat?',
+            options: [
+              'Minyak masak mempunyai ketumpatan lebih rendah daripada air',
+              'Minyak masak mempunyai takat didih lebih rendah daripada air',
+              'Minyak masak mudah terbakar',
+              'Air tidak mempunyai jisim'
+            ],
+            answer: 0,
+            hint: 'Bandingkan ketumpatan cecair yang tidak bercampur.',
+            explain: 'Bahan yang kurang tumpat akan terapung di atas cecair yang lebih tumpat.'
+          }
+        ]
+      },
+      {
+        id: 2,
+        name: 'Zon Misteri',
+        checkpointLabel: 'Checkpoint 3: Zon Misteri',
+        questions: [
+          {
+            id: 'M3-Q1', tier: 'R', format: 'Kad Pilihan',
+            prompt: 'Bahan manakah yang paling sesuai dijadikan periuk memasak?',
+            options: ['Getah', 'Keluli tahan karat', 'Kertas', 'Gabus'],
+            answer: 1,
+            hint: 'Memerlukan konduktor haba yang baik dan tahan suhu tinggi.',
+            explain: 'Keluli tahan karat mengalirkan haba dengan baik dan tahan karat.'
+          },
+          {
+            id: 'M3-Q2', tier: 'R', format: 'Benar / Palsu',
+            prompt: 'Pernyataan: "Gabus digunakan dalam jaket keselamatan kerana ketumpatannya rendah."',
+            options: ['Benar', 'Palsu'],
+            answer: 0,
+            hint: 'Ketumpatan rendah membantu keapungan di atas air.',
+            explain: 'Benar. Gabus kurang tumpat daripada air.'
+          },
+          {
+            id: 'M3-Q3', tier: 'R', format: 'Radar 2 Bahan',
+            prompt: 'Pilih DUA bahan yang merupakan konduktor haba yang baik.',
+            items: ['Tembaga', 'Plastik', 'Aluminium', 'Kapas'],
+            answer: [0, 2],
+            hint: 'Kedua-duanya ialah logam.',
+            explain: 'Tembaga dan aluminium ialah logam yang mengalirkan haba dengan baik.'
+          },
+          {
+            id: 'M3-Q4', tier: 'R', format: 'Chip Isi Tempat Kosong',
+            prompt: 'Lapisan cat pada pagar besi bertujuan mengelakkan _____.',
+            chips: ['pengaratan', 'peleburan', 'penyejatan', 'pelarutan'],
+            answer: 'pengaratan',
+            hint: 'Menghalang sentuhan oksigen dan air dengan besi.',
+            explain: 'Cat menghalang pengaratan (sifat kimia).'
+          },
+          {
+            id: 'M3-Q5', tier: 'R', format: 'Tab Pengelasan',
+            prompt: 'Dalam pengelasan berdasarkan ketumpatan, manakah yang akan tenggelam di dalam air?',
+            options: ['Batu marmar', 'Kayu balak', 'Minyak zaitun', 'Gabus'],
+            answer: 0,
+            hint: 'Ketumpatan lebih tinggi daripada 1 g/cm³.',
+            explain: 'Batu marmar lebih tumpat daripada air lalu tenggelam.'
+          },
+          {
+            id: 'M3-Q6', tier: 'S', format: 'Urutan Ketumpatan / Suhu',
+            prompt: 'Susun bahan berikut mengikut ketumpatan MENAIK (paling ringan ke paling tumpat).',
+            steps: [
+              'Gabus (≈ 0.24 g/cm³)',
+              'Air (≈ 1.00 g/cm³)',
+              'Besi (≈ 7.87 g/cm³)'
+            ],
+            answer: [0, 1, 2],
+            hint: '0.24 → 1.00 → 7.87.',
+            explain: 'Gabus < Air < Besi mengikut nilai ketumpatan.'
+          },
+          {
+            id: 'M3-Q7', tier: 'S', format: 'Penalaan Nilai',
+            prompt: 'Laraskan pelaras kepada takat didih air tulen pada tekanan atmosfera biasa (°C).',
+            min: 0, max: 150, step: 5, unit: '°C',
+            answer: 100,
+            hint: 'Air mendidih pada 100 °C.',
+            explain: 'Takat didih air tulen ialah 100 °C.'
+          },
+          {
+            id: 'M3-Q8', tier: 'S', format: 'Pasangan Padanan',
+            prompt: 'Padankan aplikasi dengan sifat utama yang dimanfaatkan.',
+            pairs: [
+              { left: 'Pemegang senduk plastik', right: 'Penebat haba' },
+              { left: 'Pelampung gabus', right: 'Ketumpatan rendah' }
+            ],
+            answer: { 0: 0, 1: 1 },
+            hint: 'Mencegah lecur vs terapung.',
+            explain: 'Plastik sebagai penebat haba; gabus kerana ketumpatan rendah.'
+          },
+          {
+            id: 'M3-Q9', tier: 'T', format: 'Diagnostik Penyiasatan',
+            prompt: 'Sebuah bongkah berjisim 200 g dan isipadu 100 cm³. Bahagian A: Ketumpatan? Bahagian B: Keadaan dalam air?',
+            partAOptions: ['2.0 g/cm³', '0.5 g/cm³'],
+            partBOptions: ['Tenggelam', 'Terapung'],
+            answer: { a: 0, b: 0 },
+            hint: 'Ketumpatan = Jisim ÷ Isipadu (200 ÷ 100).',
+            explain: 'Ketumpatan 2.0 g/cm³ > air (1.0 g/cm³), maka tenggelam.'
+          },
+          {
+            id: 'M3-Q10', tier: 'T', format: 'KBAT Keputusan Bahan',
+            prompt: 'Anda perlu membina rakit kecemasan menggunakan bahan setempat. Pilihan paling sesuai ialah:',
+            options: [
+              'Batang buluh berongga kerana ketumpatannya rendah dan stabil di atas air',
+              'Besi padu kerana paling kukuh walaupun tenggelam',
+              'Kertas tebal kerana mudah dilipat',
+              'Tanah liat kerana berat dan tidak larut'
+            ],
+            answer: 0,
+            hint: 'Keapungan memerlukan ketumpatan yang lebih rendah daripada air.',
+            explain: 'Buluh berongga mempunyai ketumpatan rendah dan sesuai untuk rakit.'
+          }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       4. KEADAAN PERMAINAN & PENILAIAN AUTOMATIK
+       ========================================================================= */
+    const state = {
+      screen: 'home',
+      playerName: (() => {
+        try { return localStorage.getItem('misiJirimPlayerName') || ''; } catch (e) { return ''; }
+      })(),
+      currentMap: 0,
+      currentQ: 0,
+      unlockedMaps: [true, false, false],
+      answers: [Array(10).fill(null), Array(10).fill(null), Array(10).fill(null)],
+      evaluated: [Array(10).fill(false), Array(10).fill(false), Array(10).fill(false)],
+      lockedCorrect: [Array(10).fill(false), Array(10).fill(false), Array(10).fill(false)],
+      mapCompletedPerfect: [false, false, false],
+      timerStarted: false,
+      timerFinished: false,
+      elapsedSeconds: 0,
+      timerInterval: null
+    };
+
+    function showToast(msg, bgClass = 'bg-amber-300') {
+      const el = document.getElementById('toast');
+      el.className = `toast-banner block-card px-5 py-3 text-sm font-bold text-slate-900 ${bgClass} show`;
+      el.textContent = msg;
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 3000);
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      if (state.timerStarted || state.timerFinished) return;
+      state.timerStarted = true;
+      state.timerInterval = setInterval(() => {
+        if (!state.timerFinished) {
+          state.elapsedSeconds++;
+          document.getElementById('hud-timer').textContent = formatTime(state.elapsedSeconds);
+        }
+      }, 1000);
+    }
+
+    function isAnswered(q, val) {
+      if (val === null || val === undefined) return false;
+      if (q.format === 'Julat Bacaan' || q.format === 'Penalaan Nilai') {
+        return typeof val === 'number' && !Number.isNaN(val);
+      }
+      if (Array.isArray(val)) return val.length > 0;
+      if (typeof val === 'object') {
+        if ('a' in val && 'b' in val) return val.a !== null && val.b !== null;
+        return Object.keys(val).length >= 2;
+      }
+      return true;
+    }
+
+    function gradeQuestion(q, ans) {
+      if (!isAnswered(q, ans)) return false;
+
+      if (q.format === 'Julat Bacaan' || q.format === 'Penalaan Nilai') {
+        return Math.abs(Number(ans) - Number(q.answer)) < 1e-6;
+      }
+      if (q.format === 'Chip Isi Tempat Kosong') {
+        return ans === q.answer;
+      }
+      if (q.format === 'Radar Pilih 2 Item' || q.format === 'Radar 2 Ciri' || q.format === 'Radar 2 Bahan') {
+        if (!Array.isArray(ans) || ans.length !== 2) return false;
+        const a = [...ans].sort((x, y) => x - y);
+        const b = [...q.answer].sort((x, y) => x - y);
+        return a[0] === b[0] && a[1] === b[1];
+      }
+      if (q.format === 'Susun Turutan Eksperimen' || q.format === 'Urutan Ketumpatan / Suhu') {
+        if (!Array.isArray(ans) || ans.length !== q.answer.length) return false;
+        return q.answer.every((v, idx) => ans[idx] === v);
+      }
+      if (q.format === 'Pasangan Eksperimen' || q.format === 'Padanan 1-ke-1' || q.format === 'Pasangan Padanan') {
+        if (typeof ans !== 'object' || ans === null) return false;
+        return Object.keys(q.answer).every((k) => ans[k] === q.answer[k]);
+      }
+      if (q.format === 'Diagnostik 2-Bahagian' || q.format === 'Diagnostik Sifat Bahan' || q.format === 'Diagnostik Penyiasatan') {
+        if (typeof ans !== 'object' || ans === null) return false;
+        return ans.a === q.answer.a && ans.b === q.answer.b;
+      }
+      return ans === q.answer;
+    }
+
+    function getMapScore(mIdx) {
+      const qs = MAPS_DATA[mIdx].questions;
+      return qs.reduce((acc, q, i) => acc + (gradeQuestion(q, state.answers[mIdx][i]) ? 1 : 0), 0);
+    }
+
+    function getPlayerName() {
+      const cleaned = (state.playerName || '').trim();
+      return cleaned || 'Pemain';
+    }
+
+    function syncPlayerBadges() {
+      const name = getPlayerName();
+      const hudPlayer = document.getElementById('hud-player-badge');
+      hudPlayer.textContent = `👤 ${name}`;
+      hudPlayer.classList.toggle('hidden', state.screen === 'home');
+      const finalPlayer = document.getElementById('final-player-name');
+      if (finalPlayer) finalPlayer.textContent = `Pemain: ${name}`;
+    }
+
+    function switchScreen(name) {
+      state.screen = name;
+      document.getElementById('screen-home').classList.toggle('hidden', name !== 'home');
+      document.getElementById('screen-game').classList.toggle('hidden', name !== 'game');
+      document.getElementById('screen-summary').classList.toggle('hidden', name !== 'summary');
+      document.getElementById('hud-map-badge').classList.toggle('hidden', name !== 'game');
+      syncPlayerBadges();
+
+      if (name === 'home') renderHome();
+      if (name === 'game') renderQuestion();
+      if (name === 'summary') renderSummary();
+    }
+
+    function renderHome() {
+      const nameInput = document.getElementById('player-name-input');
+      if (nameInput && nameInput.value !== state.playerName) {
+        nameInput.value = state.playerName;
+      }
+
+      for (let m = 0; m < 3; m++) {
+        const card = document.querySelector(`.checkpoint-card[data-map="${m}"]`);
+        const statusEl = document.getElementById(`status-map-${m}`);
+        const scoreEl = document.getElementById(`score-map-${m}`);
+        const unlocked = state.unlockedMaps[m];
+        const score = getMapScore(m);
+
+        card.classList.toggle('unlocked', unlocked);
+        card.classList.toggle('bg-amber-100/95', unlocked);
+        card.classList.toggle('bg-slate-200/95', !unlocked);
+
+        if (state.mapCompletedPerfect[m]) {
+          statusEl.textContent = '✓ SELESAI 10/10';
+          statusEl.className = 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-400 border-2 border-slate-900';
+          scoreEl.textContent = 'Skor: 10/10';
+        } else if (unlocked) {
+          statusEl.textContent = 'TERBUKA';
+          statusEl.className = 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-300 border-2 border-slate-900';
+          scoreEl.textContent = `Skor Semasa: ${score}/10`;
+        } else {
+          statusEl.textContent = '🔒 BERKUNCI';
+          statusEl.className = 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-300 border-2 border-slate-900';
+          scoreEl.textContent = `Perlu 10/10 di ${MAPS_DATA[m - 1].name}`;
+        }
+      }
+    }
+
+    function renderQuestion() {
+      const mapData = MAPS_DATA[state.currentMap];
+      const q = mapData.questions[state.currentQ];
+
+      document.getElementById('hud-map-badge').textContent = mapData.name;
+      document.getElementById('game-checkpoint-label').textContent = mapData.checkpointLabel;
+
+      const tierNames = { R: 'Aras Rendah (R)', S: 'Aras Sederhana (S)', T: 'Aras Tinggi (T)' };
+      const tierColors = { R: 'bg-emerald-200', S: 'bg-amber-200', T: 'bg-purple-200' };
+      const tierBadge = document.getElementById('game-tier-badge');
+      tierBadge.textContent = tierNames[q.tier];
+      tierBadge.className = `text-xs font-extrabold px-2.5 py-1 rounded-lg border-2 border-slate-900 ${tierColors[q.tier]}`;
+
+      const strip = document.getElementById('q-nav-strip');
+      strip.innerHTML = '';
+      for (let i = 0; i < 10; i++) {
+        const qItem = mapData.questions[i];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isCurrent = i === state.currentQ;
+        const isEval = state.evaluated[state.currentMap][i];
+        const ok = gradeQuestion(qItem, state.answers[state.currentMap][i]);
+        const ans = isAnswered(qItem, state.answers[state.currentMap][i]);
+
+        let cls = 'bg-white text-slate-900';
+        let label = `${i + 1}`;
+        if (isEval) {
+          if (ok) {
+            cls = 'bg-emerald-400 text-slate-900';
+            label = `${i + 1}✓`;
+          } else {
+            cls = 'bg-rose-400 text-slate-900';
+            label = `${i + 1}✕`;
+          }
+        } else if (ans) {
+          cls = 'bg-sky-200 text-slate-900';
+        }
+
+        btn.className = `q-num-btn ${cls} ${isCurrent ? 'ring-4 ring-amber-400 scale-105' : ''}`;
+        btn.textContent = label;
+        btn.addEventListener('click', () => {
+          state.currentQ = i;
+          document.getElementById('hint-box').classList.add('hidden');
+          renderQuestion();
+        });
+        strip.appendChild(btn);
+      }
+
+      document.getElementById('q-number-title').textContent = `Soalan ${state.currentQ + 1} / 10`;
+      document.getElementById('q-format-tag').textContent = q.format;
+      document.getElementById('q-prompt').textContent = q.prompt;
+
+      const isLocked = state.lockedCorrect[state.currentMap][state.currentQ];
+      document.getElementById('q-lock-badge').classList.toggle('hidden', !isLocked);
+
+      const answeredCount = mapData.questions.reduce((c, item, idx) => c + (isAnswered(item, state.answers[state.currentMap][idx]) ? 1 : 0), 0);
+      document.getElementById('q-answered-count').textContent = `Dijawab: ${answeredCount}/10`;
+
+      const fb = document.getElementById('q-feedback');
+      if (state.evaluated[state.currentMap][state.currentQ]) {
+        const ok = gradeQuestion(q, state.answers[state.currentMap][state.currentQ]);
+        fb.classList.remove('hidden');
+        fb.className = `mt-4 p-3 rounded-xl border-2 border-slate-900 text-xs sm:text-sm font-semibold ${ok ? 'bg-emerald-100 text-emerald-950' : 'bg-rose-100 text-rose-950'}`;
+        fb.textContent = ok
+          ? `✓ Betul (Terkunci). ${q.explain}`
+          : `✕ Belum tepat — ubah jawapan anda, kemudian ke Soalan 10 untuk penilaian automatik semula. (${q.hint})`;
+      } else {
+        fb.classList.add('hidden');
+      }
+
+      document.getElementById('btn-prev').disabled = state.currentQ === 0;
+      const nextBtn = document.getElementById('btn-next');
+      nextBtn.textContent = state.currentQ === 9 ? 'Semak & Selesai →' : 'Seterusnya →';
+
+      renderQuestionInteractive(q, isLocked);
+    }
+
+    function renderQuestionInteractive(q, isLocked) {
+      const area = document.getElementById('q-interactive-area');
+      area.innerHTML = '';
+      const m = state.currentMap;
+      const qi = state.currentQ;
+      const curAns = state.answers[m][qi];
+
+      const setAns = (val) => {
+        if (isLocked) return;
+        state.answers[m][qi] = val;
+        renderQuestion();
+      };
+
+      // 1. Pilihan tunggal
+      if (q.options) {
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+        q.options.forEach((opt, idx) => {
+          const selected = curAns === idx;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = isLocked;
+          btn.className = `block-btn p-3.5 text-left text-sm sm:text-base font-bold ${selected ? 'bg-amber-300 text-slate-900' : 'bg-white hover:bg-sky-50 text-slate-900'}`;
+          btn.textContent = `${String.fromCharCode(65 + idx)}. ${opt}`;
+          btn.addEventListener('click', () => setAns(idx));
+          grid.appendChild(btn);
+        });
+        area.appendChild(grid);
+        return;
+      }
+
+      // 2. Chip isi tempat kosong
+      if (q.chips) {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex flex-wrap gap-2.5';
+        q.chips.forEach((chip) => {
+          const selected = curAns === chip;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = isLocked;
+          btn.className = `block-btn px-4 py-2.5 text-sm font-bold ${selected ? 'bg-emerald-300 text-slate-900' : 'bg-white hover:bg-amber-50 text-slate-900'}`;
+          btn.textContent = chip;
+          btn.addEventListener('click', () => setAns(chip));
+          wrap.appendChild(btn);
+        });
+        area.appendChild(wrap);
+        return;
+      }
+
+      // 3. Radar pilih 2 item
+      if (q.items) {
+        const selectedArr = Array.isArray(curAns) ? curAns : [];
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+        q.items.forEach((item, idx) => {
+          const active = selectedArr.includes(idx);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = isLocked;
+          btn.className = `block-btn p-3.5 text-left text-sm font-bold flex items-center justify-between ${active ? 'bg-sky-300 text-slate-900' : 'bg-white hover:bg-sky-50 text-slate-900'}`;
+          btn.innerHTML = `<span>${item}</span><span>${active ? '●' : '○'}</span>`;
+          btn.addEventListener('click', () => {
+            let next = [...selectedArr];
+            if (next.includes(idx)) {
+              next = next.filter((x) => x !== idx);
+            } else {
+              if (next.length >= 2) next.shift();
+              next.push(idx);
+            }
+            setAns(next);
+          });
+          grid.appendChild(btn);
+        });
+        area.appendChild(grid);
+        return;
+      }
+
+      // 4. Susun turutan / urutan ketumpatan
+      if (q.steps) {
+        const order = Array.isArray(curAns) && curAns.length === q.steps.length ? curAns : [0, 1, 2];
+        if (curAns === null) state.answers[m][qi] = order;
+
+        const list = document.createElement('div');
+        list.className = 'space-y-2';
+        order.forEach((stepIdx, pos) => {
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-xl bg-white border-2 border-slate-900 flex items-center justify-between gap-2';
+          row.innerHTML = `<div class="text-sm font-semibold text-slate-900"><span class="font-extrabold mr-2">${pos + 1}.</span>${q.steps[stepIdx]}</div>`;
+
+          const controls = document.createElement('div');
+          controls.className = 'flex items-center gap-1.5 shrink-0';
+
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.disabled = isLocked || pos === 0;
+          upBtn.className = 'block-btn bg-amber-200 px-2.5 py-1 text-xs font-bold';
+          upBtn.textContent = '↑';
+          upBtn.addEventListener('click', () => {
+            const copy = [...order];
+            [copy[pos - 1], copy[pos]] = [copy[pos], copy[pos - 1]];
+            setAns(copy);
+          });
+
+          const downBtn = document.createElement('button');
+          downBtn.type = 'button';
+          downBtn.disabled = isLocked || pos === order.length - 1;
+          downBtn.className = 'block-btn bg-amber-200 px-2.5 py-1 text-xs font-bold';
+          downBtn.textContent = '↓';
+          downBtn.addEventListener('click', () => {
+            const copy = [...order];
+            [copy[pos + 1], copy[pos]] = [copy[pos], copy[pos + 1]];
+            setAns(copy);
+          });
+
+          controls.appendChild(upBtn);
+          controls.appendChild(downBtn);
+          row.appendChild(controls);
+          list.appendChild(row);
+        });
+        area.appendChild(list);
+        return;
+      }
+
+      // 5. Julat bacaan / penalaan nilai (slider)
+      if (typeof q.min === 'number' && typeof q.max === 'number') {
+        const currentVal = typeof curAns === 'number' ? curAns : q.min;
+        const box = document.createElement('div');
+        box.className = 'p-4 rounded-xl bg-slate-50 border-2 border-slate-900 space-y-3';
+
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between text-sm font-extrabold text-slate-900';
+        header.innerHTML = `<span>Nilai Dipilih:</span><span class="px-3 py-1 rounded-lg bg-amber-300 border-2 border-slate-900 tabular-nums">${currentVal} ${q.unit || ''}</span>`;
+
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = q.min;
+        slider.max = q.max;
+        slider.step = q.step || 1;
+        slider.value = currentVal;
+        slider.disabled = isLocked;
+        slider.className = 'w-full block-slider';
+
+        slider.addEventListener('input', (e) => {
+          const val = Number(e.target.value);
+          header.lastElementChild.textContent = `${val} ${q.unit || ''}`;
+          if (!isLocked) state.answers[m][qi] = val;
+        });
+
+        slider.addEventListener('change', (e) => {
+          setAns(Number(e.target.value));
+        });
+
+        box.appendChild(header);
+        box.appendChild(slider);
+        area.appendChild(box);
+        return;
+      }
+
+      // 6. Pasangan / padanan
+      if (q.pairs) {
+        const pairAns = (typeof curAns === 'object' && curAns !== null) ? { ...curAns } : {};
+        q.pairs.forEach((p, idx) => {
+          const box = document.createElement('div');
+          box.className = 'p-3 rounded-xl bg-slate-50 border-2 border-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+          box.innerHTML = `<div class="text-sm font-bold text-slate-900">${p.left}</div>`;
+
+          const selGroup = document.createElement('div');
+          selGroup.className = 'flex flex-wrap gap-2';
+          q.pairs.forEach((optPair, rIdx) => {
+            const active = pairAns[idx] === rIdx;
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.disabled = isLocked;
+            b.className = `block-btn px-3 py-1.5 text-xs sm:text-sm font-bold ${active ? 'bg-emerald-300' : 'bg-white'}`;
+            b.textContent = optPair.right;
+            b.addEventListener('click', () => {
+              pairAns[idx] = rIdx;
+              setAns(pairAns);
+            });
+            selGroup.appendChild(b);
+          });
+          box.appendChild(selGroup);
+          area.appendChild(box);
+        });
+        return;
+      }
+
+      // 7. Diagnostik 2-bahagian
+      if (q.partAOptions && q.partBOptions) {
+        const diag = (typeof curAns === 'object' && curAns !== null) ? { a: curAns.a ?? null, b: curAns.b ?? null } : { a: null, b: null };
+
+        const renderPart = (title, opts, key) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'p-3 rounded-xl bg-slate-50 border-2 border-slate-900 space-y-2';
+          wrap.innerHTML = `<div class="text-xs font-extrabold uppercase text-slate-700">${title}</div>`;
+          const row = document.createElement('div');
+          row.className = 'flex flex-wrap gap-2';
+          opts.forEach((opt, idx) => {
+            const active = diag[key] === idx;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.disabled = isLocked;
+            btn.className = `block-btn px-3.5 py-2 text-xs sm:text-sm font-bold ${active ? 'bg-amber-300' : 'bg-white'}`;
+            btn.textContent = opt;
+            btn.addEventListener('click', () => {
+              diag[key] = idx;
+              setAns(diag);
+            });
+            row.appendChild(btn);
+          });
+          wrap.appendChild(row);
+          area.appendChild(wrap);
+        };
+
+        renderPart('Bahagian A', q.partAOptions, 'a');
+        renderPart('Bahagian B', q.partBOptions, 'b');
+      }
+    }
+
+    function autoEvaluateMap() {
+      const m = state.currentMap;
+      const qs = MAPS_DATA[m].questions;
+      let correctCount = 0;
+
+      for (let i = 0; i < qs.length; i++) {
+        state.evaluated[m][i] = true;
+        const ok = gradeQuestion(qs[i], state.answers[m][i]);
+        if (ok) {
+          state.lockedCorrect[m][i] = true;
+          correctCount++;
+        }
+      }
+
+      if (correctCount === 10) {
+        state.mapCompletedPerfect[m] = true;
+        if (m < 2) {
+          state.unlockedMaps[m + 1] = true;
+          showToast(`Tahniah, ${getPlayerName()}! ${MAPS_DATA[m].name} selesai 10/10. ${MAPS_DATA[m + 1].name} kini terbuka!`, 'bg-emerald-300');
+          state.currentMap = m + 1;
+          state.currentQ = 0;
+          renderQuestion();
+        } else {
+          state.timerFinished = true;
+          clearInterval(state.timerInterval);
+          showToast(`Hebat, ${getPlayerName()}! Semua checkpoint selesai 30/30!`, 'bg-emerald-400');
+          switchScreen('summary');
+        }
+      } else {
+        const firstWrong = qs.findIndex((q, idx) => !gradeQuestion(q, state.answers[m][idx]));
+        state.currentQ = firstWrong >= 0 ? firstWrong : 0;
+        showToast(`Skor ${MAPS_DATA[m].name}: ${correctCount}/10. Jawapan betul (✓) dikunci — tekan nombor berpangkah (✕) untuk ubah.`, 'bg-rose-300');
+        renderQuestion();
+      }
+    }
+
+    function renderSummary() {
+      let total = 0;
+      let rScore = 0, sScore = 0, tScore = 0;
+      const reviewList = document.getElementById('final-review-list');
+      reviewList.innerHTML = '';
+
+      MAPS_DATA.forEach((map, mIdx) => {
+        map.questions.forEach((q, qIdx) => {
+          const ok = gradeQuestion(q, state.answers[mIdx][qIdx]);
+          if (ok) {
+            total++;
+            if (q.tier === 'R') rScore++;
+            if (q.tier === 'S') sScore++;
+            if (q.tier === 'T') tScore++;
+          }
+
+          const item = document.createElement('div');
+          item.className = `p-3 rounded-xl border-2 border-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${ok ? 'bg-emerald-50' : 'bg-rose-50'}`;
+          item.innerHTML = `
+            <div class="text-xs sm:text-sm font-semibold text-slate-900">
+              <span class="font-extrabold mr-1.5">[${map.name} • S${qIdx + 1} • ${q.tier}]</span>
+              ${q.prompt}
+            </div>
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg border-2 border-slate-900 shrink-0 ${ok ? 'bg-emerald-300' : 'bg-rose-300'}">
+              ${ok ? '✓ BETUL' : '✕ SALAH'}
+            </span>
+          `;
+          reviewList.appendChild(item);
+        });
+      });
+
+      document.getElementById('final-player-name').textContent = `Pemain: ${getPlayerName()}`;
+      document.getElementById('final-score').textContent = `${total}/30`;
+      document.getElementById('final-time').textContent = formatTime(state.elapsedSeconds);
+      document.getElementById('tier-r-score').textContent = `${rScore} / 15`;
+      document.getElementById('tier-s-score').textContent = `${sScore} / 9`;
+      document.getElementById('tier-t-score').textContent = `${tScore} / 6`;
+    }
+
+    function resetAllGame() {
+      clearInterval(state.timerInterval);
+      state.currentMap = 0;
+      state.currentQ = 0;
+      state.unlockedMaps = [true, false, false];
+      state.answers = [Array(10).fill(null), Array(10).fill(null), Array(10).fill(null)];
+      state.evaluated = [Array(10).fill(false), Array(10).fill(false), Array(10).fill(false)];
+      state.lockedCorrect = [Array(10).fill(false), Array(10).fill(false), Array(10).fill(false)];
+      state.mapCompletedPerfect = [false, false, false];
+      state.timerStarted = false;
+      state.timerFinished = false;
+      state.elapsedSeconds = 0;
+      document.getElementById('hud-timer').textContent = '00:00';
+      showToast('Permainan telah ditetapkan semula.', 'bg-sky-200');
+      switchScreen('home');
+    }
+
+    /* =========================================================================
+       5. EVENT LISTENERS
+       ========================================================================= */
+    document.getElementById('player-name-input').addEventListener('input', (e) => {
+      state.playerName = e.target.value;
+      try { localStorage.setItem('misiJirimPlayerName', state.playerName); } catch (err) {}
+      syncPlayerBadges();
+    });
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+      bgAudio.start();
+      startTimer();
+      state.currentMap = 0;
+      state.currentQ = 0;
+      switchScreen('game');
+    });
+
+    document.querySelectorAll('.checkpoint-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const m = Number(card.dataset.map);
+        if (!state.unlockedMaps[m]) {
+          showToast(`${MAPS_DATA[m].name} masih berkunci. Lengkapkan 10/10 di ${MAPS_DATA[m - 1].name} dahulu.`, 'bg-rose-300');
+          return;
+        }
+        bgAudio.start();
+        startTimer();
+        state.currentMap = m;
+        state.currentQ = 0;
+        switchScreen('game');
+      });
+    });
+
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      if (state.currentQ > 0) {
+        state.currentQ--;
+        document.getElementById('hint-box').classList.add('hidden');
+        renderQuestion();
+      }
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      document.getElementById('hint-box').classList.add('hidden');
+      if (state.currentQ < 9) {
+        state.currentQ++;
+        renderQuestion();
+      } else {
+        autoEvaluateMap();
+      }
+    });
+
+    document.getElementById('btn-hint').addEventListener('click', () => {
+      const q = MAPS_DATA[state.currentMap].questions[state.currentQ];
+      const box = document.getElementById('hint-box');
+      box.textContent = `💡 Petunjuk: ${q.hint}`;
+      box.classList.toggle('hidden');
+    });
+
+    document.getElementById('btn-audio').addEventListener('click', () => {
+      const muted = bgAudio.toggleMute();
+      document.getElementById('audio-icon').textContent = muted ? '🔇' : '🔊';
+      showToast(muted ? 'Muzik latar dimatikan.' : 'Muzik latar diaktifkan.', 'bg-amber-200');
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', resetAllGame);
+    document.getElementById('btn-summary-home').addEventListener('click', () => switchScreen('home'));
+    document.getElementById('btn-summary-restart').addEventListener('click', resetAllGame);
+    document.getElementById('btn-home').addEventListener('click', () => switchScreen('home'));
+
+    renderHome();
+  </script>
+</body>
+</html>
